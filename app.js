@@ -67,4 +67,4 @@ document.addEventListener("input",e=>{if(e.target.id==="recipe-search"){ui.query
 modal.addEventListener("click",e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});
 setInterval(()=>{if(ui.view!=="cook"||!ui.timer?.running)return;const rem=timerSeconds(),el=document.getElementById("timer-display");if(el)el.textContent=formatTime(rem);if(rem<=0){ui.timer.running=false;ui.timer.remaining=0;render();notify("Step timer finished");}},250);
 render();
-if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Offline setup unavailable",e.message));
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update().catch(()=>{})).catch(e=>console.warn("Offline setup unavailable",e.message));

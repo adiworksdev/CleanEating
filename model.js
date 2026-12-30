@@ -3,6 +3,12 @@ const RECIPES=window.CE_RECIPES;
 const SLOTS=["breakfast","lunch","dinner"];
 const STORE="cleaneating.prototype.v1";
 const GROUPS=["Produce","Fridge","Bakery","Pantry"];
+const TRIAL_WEEK=window.CE_TRIAL_WEEK||[["CE-001","CE-002","CE-003"]];
+const PRODUCT_CATALOG=window.CE_PRODUCTS||{};
+const STORES=["Albert Heijn","Jumbo","Lidl"];
+const STAPLES=new Set(["oil","paprika","cumin","cornflour","peanut","soy","sesame","mustard","seasoning","rice","oats"]);
+const BUY_ONCE=new Set([...STAPLES,"tuna","lentils","passata","spinach","beans","berries","carrots","potatoes","bread","salmon","whitefish"]);
+const OMIT_SHOP=new Set(["water","herbs","chilli"]);
 const titleCase=s=>String(s).charAt(0).toUpperCase()+String(s).slice(1);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const getRecipe=id=>RECIPES.find(r=>r.id===id);
@@ -14,8 +20,9 @@ const displayDate=(key,opts={weekday:"long",day:"numeric",month:"long"})=>new In
 const validDate=key=>typeof key==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&!isNaN(new Date(key+"T12:00:00"));
 const uid=()=>globalThis.crypto?.randomUUID?.()??("p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
 const defaultPeople=()=>[1,2,3].map(n=>({id:"p"+n,name:"Diner "+n,factor:1,notes:""}));
-const trialPlan=people=>Object.fromEntries(SLOTS.map((slot,i)=>[slot,{recipeId:RECIPES[i].id,diners:people.map(p=>p.id)}]));
-const defaultState=()=>{const people=defaultPeople();return {version:1,people,plans:{[today()]:trialPlan(people)},reviews:{},checks:{}}};
+const trialPlan=(people,index=0)=>Object.fromEntries(SLOTS.map((slot,i)=>[slot,{recipeId:TRIAL_WEEK[index%TRIAL_WEEK.length][i],diners:people.map(p=>p.id)}]));
+function trialWeekPlans(start,people){return Object.fromEntries(weeklyDays(start).map((day,i)=>[day,trialPlan(people,i)]))}
+const defaultState=()=>{const people=defaultPeople();return {version:1,people,plans:trialWeekPlans(weekStart(today()),people),reviews:{},checks:{},pantry:{},productChoices:{}}};
 function cleanState(x){
  if(!x||typeof x!=="object"||!Array.isArray(x.people)||!x.plans||typeof x.plans!=="object")throw new Error("Not a CleanEating backup");
  const seen=new Set(),people=x.people.slice(0,8).filter(p=>p&&typeof p.id==="string"&&p.id.length<70&&!seen.has(p.id)&&(seen.add(p.id),true)).map(p=>({id:p.id,name:String(p.name||"Diner").trim().slice(0,48)||"Diner",factor:Math.max(.5,Math.min(2,Number(p.factor)||1)),notes:String(p.notes||"").slice(0,500)}));
@@ -30,13 +37,17 @@ function cleanState(x){
  const reviews={};
  for(const r of RECIPES){const v=x.reviews?.[r.id];if(v&&typeof v==="object")reviews[r.id]={rating:Math.max(0,Math.min(5,Math.round(Number(v.rating)||0))),notes:String(v.notes||"").slice(0,1000),accepted:!!v.accepted,date:validDate(v.date)?v.date:today()};}
  const checks={};for(const [k,v] of Object.entries(x.checks||{}).slice(0,2000)){if(typeof k==="string"&&k.length<160&&v===true)checks[k]=true;}
- return {version:1,people,plans,reviews,checks};
+ const pantry={};for(const id of STAPLES)if(x.pantry?.[id]===true)pantry[id]=true;
+ const productChoices={};for(const [id,url] of Object.entries(x.productChoices||{})){if(PRODUCT_CATALOG[id]?.some(p=>p.url===url))productChoices[id]=url;}
+ return {version:1,people,plans,reviews,checks,pantry,productChoices};
 }
 function loadState(){try{const raw=localStorage.getItem(STORE);return raw?cleanState(JSON.parse(raw)):defaultState();}catch{return defaultState();}}
 let state=loadState();
 function persist(){try{localStorage.setItem(STORE,JSON.stringify(state));return true;}catch{return false;}}
 function planAt(day){return state.plans[day]||{}}
 function mealAt(day,slot){return planAt(day)[slot]}
+function invalidateShopping(day){if(!day){state.checks={};return;}const week=weekStart(day);for(const k of Object.keys(state.checks))if(k.startsWith(day+"|")||["week","trip1","trip2"].some(s=>k.startsWith(week+"-"+s+"|")))delete state.checks[k];}
+function applyTrialWeek(start,replace=false){let changed=0;for(const [day,candidate] of Object.entries(trialWeekPlans(start,state.people))){const old=planAt(day),next={...old};let dayChanged=false;for(const slot of SLOTS){if(!old[slot]||replace){next[slot]={...candidate[slot],diners:old[slot]?.diners?.length?old[slot].diners:candidate[slot].diners};if(old[slot]?.recipeId!==next[slot].recipeId){changed++;dayChanged=true;}}}state.plans[day]=next;if(dayChanged)invalidateShopping(day);}return changed;}
 function peopleFor(meal){return meal?state.people.filter(p=>meal.diners.includes(p.id)):[]}
 const unitSum=people=>people.reduce((s,p)=>s+p.factor,0);
 function scaledIngredients(recipe,people,previewCount=3){
@@ -53,6 +64,7 @@ function recipeStatus(id){return state.reviews[id]?.accepted?"Accepted":state.re
 function acceptedCount(){return RECIPES.filter(r=>state.reviews[r.id]?.accepted).length}
 function shoppingItems(days){const map=new Map();
  for(const day of days){for(const slot of SLOTS){const m=mealAt(day,slot);if(!m)continue;const r=getRecipe(m.recipeId);if(!r)continue;for(const it of scaledIngredients(r,peopleFor(m))){
+   if(OMIT_SHOP.has(it.id))continue;
    const key=it.id+"|"+it.unit;const old=map.get(key);
    if(old){if(old.amount!=null&&it.amount!=null)old.amount+=it.amount;}
    else map.set(key,{...it,key});
@@ -60,7 +72,18 @@ function shoppingItems(days){const map=new Map();
  return [...map.values()].sort((a,b)=>GROUPS.indexOf(a.group)-GROUPS.indexOf(b.group)||a.name.localeCompare(b.name));
 }
 function weeklyDays(start){return Array.from({length:7},(_,i)=>offsetDate(start,i))}
-let ui={view:"today",day:today(),week:weekStart(today()),recipeId:null,context:null,returnView:"today",previewCount:3,step:0,filter:"all",query:"",shopScope:"day",reviewRating:0,timer:null};
+function shoppingForScope(start,day,scope){
+ const week=weeklyDays(start),days=scope==="day"?[day]:scope==="trip1"?week.slice(0,3):scope==="trip2"?week.slice(3):week;
+ let items=shoppingItems(days);
+ if(scope==="trip1")items=[...items.filter(i=>!BUY_ONCE.has(i.id)),...shoppingItems(week).filter(i=>BUY_ONCE.has(i.id))];
+ if(scope==="trip2")items=items.filter(i=>!BUY_ONCE.has(i.id));
+ return {days,scope:scope==="day"?day:start+"-"+scope,items};
+}
+function productOptions(item,store="all"){return (PRODUCT_CATALOG[item.id]||[]).filter(p=>(store==="all"||p.store===store)&&p.unit===item.unit&&item.amount!=null);}
+function packCount(item,p){return Math.ceil(Math.max(0,item.amount)/p.size-1e-9);}
+function selectedProduct(item,store="all"){const options=productOptions(item,store);if(!options.length)return null;return options.find(p=>state.productChoices[item.id]===p.url)||options.slice().sort((a,b)=>(packCount(item,a)*a.size-item.amount)-(packCount(item,b)*b.size-item.amount)||packCount(item,a)-packCount(item,b))[0];}
+const plannedCount=start=>weeklyDays(start).reduce((n,d)=>n+SLOTS.filter(s=>mealAt(d,s)).length,0);
+let ui={view:"today",day:today(),week:weekStart(today()),recipeId:null,context:null,returnView:"today",previewCount:3,step:0,filter:"all",query:"",shopScope:"day",shopMode:"ingredients",shopStore:"all",hideChecked:false,reviewRating:0,timer:null};
 function activeRecipe(){return getRecipe(ui.recipeId)}
 function activePeople(){return ui.context?peopleFor(mealAt(ui.context.day,ui.context.slot)):null}
 function activeCount(){return ui.context?activePeople().length:ui.previewCount}

@@ -22,7 +22,7 @@ const uid=()=>globalThis.crypto?.randomUUID?.()??("p"+Date.now().toString(36)+Ma
 const defaultPeople=()=>[1,2,3].map(n=>({id:"p"+n,name:"Diner "+n,factor:1,notes:""}));
 const trialPlan=(people,index=0)=>Object.fromEntries(SLOTS.map((slot,i)=>[slot,{recipeId:TRIAL_WEEK[index%TRIAL_WEEK.length][i],diners:people.map(p=>p.id)}]));
 function trialWeekPlans(start,people){return Object.fromEntries(weeklyDays(start).map((day,i)=>[day,trialPlan(people,i)]))}
-const defaultState=()=>{const people=defaultPeople();return {version:2,people,plans:trialWeekPlans(weekStart(today()),people),reviews:{},checks:{},pantry:{},productChoices:{}}};
+const defaultState=()=>{const people=defaultPeople();return {version:3,people,plans:trialWeekPlans(weekStart(today()),people),reviews:{},checks:{},pantry:{},productChoices:{}}};
 function cleanState(x){
  if(!x||typeof x!=="object"||!Array.isArray(x.people)||!x.plans||typeof x.plans!=="object")throw new Error("Not a CleanEating backup");
  const seen=new Set(),people=x.people.slice(0,8).filter(p=>p&&typeof p.id==="string"&&p.id.length<70&&!seen.has(p.id)&&(seen.add(p.id),true)).map(p=>({id:p.id,name:String(p.name||"Diner").trim().slice(0,48)||"Diner",factor:Math.max(.5,Math.min(2,Number(p.factor)||1)),notes:String(p.notes||"").slice(0,500)}));
@@ -39,7 +39,19 @@ function cleanState(x){
  const checks={};for(const [k,v] of Object.entries(x.checks||{}).slice(0,2000)){if(typeof k==="string"&&k.length<160&&v===true)checks[k]=true;}
  const pantry={};for(const id of STAPLES)if(x.pantry?.[id]===true)pantry[id]=true;
  const productChoices={};for(const [id,url] of Object.entries(x.productChoices||{})){if(PRODUCT_CATALOG[id]?.some(p=>p.url===url))productChoices[id]=url;}
- return {version:2,people,plans,reviews,checks,pantry,productChoices};
+ if(Number(x.version||1)<3){
+   const start=weekStart(today()),days=weeklyDays(start);
+   // Only the six repeated slots in the previous default week are eligible.
+   for(const [d,i,oldId] of [[3,0,"CE-004"],[4,0,"CE-001"],[4,1,"CE-007"],[5,1,"CE-008"],[6,0,"CE-005"],[6,1,"CE-009"]]){
+     const day=days[d],meal=plans[day]?.[SLOTS[i]];
+     if(meal?.recipeId!==oldId)continue;
+     meal.recipeId=TRIAL_WEEK[d][i];
+     for(const key of Object.keys(checks)){
+       if(key.startsWith(day+"|")||["week","trip1","trip2"].some(scope=>key.startsWith(start+"-"+scope+"|")))delete checks[key];
+     }
+   }
+ }
+ return {version:3,people,plans,reviews,checks,pantry,productChoices};
 }
 function loadState(){try{const raw=localStorage.getItem(STORE);if(!raw)return defaultState();const old=JSON.parse(raw),saved=cleanState(old);if(Number(old.version||1)<2){const start=weekStart(today());for(const [day,candidate] of Object.entries(trialWeekPlans(start,saved.people))){const existing=saved.plans[day]||{};if(SLOTS.some(slot=>!existing[slot])){saved.plans[day]={...candidate,...existing};for(const key of Object.keys(saved.checks))if(key.startsWith(day+"|")||["week","trip1","trip2"].some(s=>key.startsWith(start+"-"+s+"|")))delete saved.checks[key];}}}return saved;}catch{return defaultState();}}
 let state=loadState();

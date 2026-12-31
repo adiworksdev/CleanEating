@@ -39,14 +39,16 @@ const meta=(ico,label)=>'<span class="meta-chip">'+icon(ico)+esc(label)+'</span>
 function statusPill(id){const s=recipeStatus(id);return '<span class="pill '+(s==="Accepted"?"accepted":"candidate")+'"><span class="dot"></span>'+s+'</span>'}
 function mealTile(id){
  const index=Number(id.slice(3))-1;
- return Number.isInteger(index)&&index>=0&&index<15 ? {x:index%3,y:Math.floor(index/3)} : null;
+ if(!Number.isInteger(index)||index<0||index>=21)return null;
+ const extra=index>=15;
+ return {x:index%3,y:Math.floor((extra?index-15:index)/3),rows:extra?2:5,file:extra?"extra.jpg":"week.jpg"};
 }
 function photo(r,label=null,attrs=null){
  const tag=attrs?"button":"div", tile=mealTile(r.id);
  const mealIcon=r.slot==="breakfast"?"sun":r.slot==="lunch"?"lunch":"moon";
  const props=attrs?action("open-recipe",attrs)+' aria-label="View '+esc(r.title)+'"':tile?'role="img" aria-label="Illustration of '+esc(r.title)+'"':'aria-hidden="true"';
  // Inset the square crop slightly to hide seams between adjacent meals.
- const image=tile?'<svg class="dish-photo" aria-hidden="true" viewBox="'+(tile.x*100+1)+' '+(tile.y*100+1)+' 98 98" preserveAspectRatio="xMidYMid slice"><image href="./assets/week.jpg" width="300" height="500" preserveAspectRatio="none"/></svg>':'<div class="meal-illustration">'+icon("chef")+'</div>';
+ const image=tile?'<svg class="dish-photo" aria-hidden="true" viewBox="'+(tile.x*100+1)+' '+(tile.y*100+1)+' 98 98" preserveAspectRatio="xMidYMid slice"><image href="./assets/'+tile.file+'" width="300" height="'+(tile.rows*100)+'" preserveAspectRatio="none"/></svg>':'<div class="meal-illustration">'+icon("chef")+'</div>';
  return '<'+tag+' class="photo '+r.slot+(tile?'':' photo-pending')+'" '+props+'>'+image+(label?'<span class="photo-label">'+icon(mealIcon)+esc(label)+'</span>':"")+'</'+tag+'>';
 }
 function heading(title,sub="",eyebrow="",right=""){return '<div class="page-heading"><div>'+(eyebrow?'<p class="eyebrow">'+icon("calendar")+esc(eyebrow)+'</p>':"")+'<h1 class="page-title">'+esc(title)+'</h1>'+(sub?'<p>'+esc(sub)+'</p>':"")+'</div>'+right+'</div>'}
@@ -85,7 +87,7 @@ function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+Strin
 function weeklyMeal(id,day,slot){
  const recipe=getRecipe(id);
  const tile=mealTile(id);
- const position=tile ? tile.x*50+"% "+tile.y*25+"%" : "";
+ const position=tile ? tile.x*50+"% "+tile.y*100/(tile.rows-1)+"%;background-image:url(./assets/"+tile.file+");background-size:300% "+tile.rows*100+"%" : "";
  const thumb=tile ? '<span aria-hidden="true" class="week-thumb" style="background-position:'+position+'"></span>' : "";
  return '<button class="weekly-recipe" '+action("open-recipe",{id,day,slot})+'>'+thumb+'<span>'+esc(recipe.title)+'</span></button>';
 }

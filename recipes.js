@@ -115,13 +115,39 @@ window.CE_RECIPES = [
  make("CE-015","dinner","Spanish tortilla with braised witlof","Golden potatoes, cottage cheese & orange","A substantial golden potato tortilla, sweet orange-braised endive and a cool creamy herb topping.","Spanish-inspired",45,10,35,"Hob, ovenproof skillet, oven",[["eggs",8],["potatoes",650],["spinach",150],["cottage",400],["witlof",450],["orange",1],["chives",0.25],["thyme",0.25],["oil",3],["seasoning",null]], [
  step("Prepare the potatoes","Thinly slice the potatoes and simmer until just tender. Drain.",12),step("Cook the tortilla","Warm olive oil in an ovenproof pan; soften spinach, add potatoes and whisked eggs. Cook gently, finishing in a 190°C oven until completely set (71°C internally).",18),step("Braise the witlof","Halve endive, brown cut-side down in oil, add orange juice, thyme and a little water. Cover and simmer until tender, then reduce uncovered.",12),step("Finish","Stir chives into cottage cheese. Cut the tortilla into wedges and serve with braised witlof and herbed cheese.")],safe)
  );
+ window.CE_RECIPES.push(
+ make("CE-016","breakfast","Berry oat pancakes","Warm berry compote & cool skyr","Small golden oat pancakes with a spoonful of tangy berry compote.","Nordic-inspired",25,8,29,"Blender, saucepan, nonstick pan",[["oats",150],["eggs",4],["yoghurt",450],["berries",300],["oil",1]],[
+ step("Blend the batter","Blend the oats to flour. Add eggs and two fifths of the skyr. Blend until smooth and loosen with a splash of water. Rest while the berries cook."),
+ step("Make the compote","Heat the berries in a saucepan with a splash of water. Bring to a boil and cook following the packet directions, then simmer until syrupy.",7),
+ step("Flip and stack","Brush the pan with oil. Cook small rounds over medium heat in batches, flipping when the edges firm up. Cook through until the centres are set. Stack with the remaining skyr and berries.",10)],safe),
+ make("CE-017","breakfast","Eggs in smoky tomato sauce","Spinach, chives & sourdough","A covered skillet of eggs nestled in a thick paprika and tomato sauce.","Mediterranean",25,5,24,"Hob, lidded frying pan, toaster",[["eggs",6],["passata",500],["spinach",180],["paprika",1],["cumin",0.5],["oil",1],["chives",0.25],["bread",240],["seasoning",null]],[
+ step("Thicken the sauce","Warm the spices in the oil for a few seconds. Add passata, simmer until thick and stir in spinach until wilted and hot.",9),
+ step("Set the eggs","Make a hollow for each egg and crack one into each hollow. Cover and cook gently until whites and yolks are fully set.",10),
+ step("Serve","Toast the bread. Season the eggs, scatter over snipped chives and serve straight from the pan with the toast.")],safe),
+ make("CE-018","breakfast","Kiwi & peanut butter toast","Thick skyr and orange zest","Crisp sourdough with creamy peanut butter and bright slices of fresh kiwi.","Contemporary",10,6,30,"Toaster, knife, grater",[["bread",240],["peanut",75],["kiwi",3],["yoghurt",480],["orange",1]],[
+ step("Prepare the fruit","Wash the orange and finely grate a little zest into the skyr. Peel and segment the orange. Peel and thinly slice the kiwis."),
+ step("Toast and spread","Toast the sourdough until crisp, then spread peanut butter over the warm slices.",4),
+ step("Layer the toppings","Add small spoonfuls of orange skyr and overlap the kiwi slices on top. Serve the remaining skyr and orange segments alongside.")],safe),
+ make("CE-019","lunch","Carrot & lentil patties","Lemon yoghurt and wilted spinach","Crisp-edged lentil cakes with cumin and a cool lemon dip.","Mediterranean",30,10,28,"Grater, bowl, large frying pan",[["lentils",480],["carrots",180],["oats",75],["eggs",2],["cumin",1],["spinach",180],["yoghurt",240],["lemon",1],["oil",2],["seasoning",null]],[
+ step("Mix and rest","Mash the drained lentils. Finely grate the carrots, squeeze out excess moisture and mix with lentils, oats, eggs, cumin and seasoning. Let the oats absorb the liquid.",5),
+ step("Brown the patties","Shape three small flat patties per diner. Pan-fry in most of the oil over medium heat in batches, turning halfway, until golden and cooked through with no wet egg in the middle.",13),
+ step("Finish with lemon","Wilt the spinach in the remaining oil. Stir lemon juice and zest into the yoghurt. Serve the patties over the greens with the dip.")],safe),
+ make("CE-020","lunch","Broccoli & potato soup","Cottage cheese and crunchy croutons","A smooth green soup with golden sourdough croutons and chives.","European",30,8,26,"Pot, hand blender, frying pan",[["broccoli",600],["potatoes",450],["cottage",390],["bread",180],["chives",0.25],["oil",1],["seasoning",null],["water",null]],[
+ step("Simmer the potatoes","Dice the potatoes and peeled broccoli stalks. Cover with just enough water, season and simmer until almost tender.",12),
+ step("Toast the croutons","While the potatoes cook, cube the bread and toast in olive oil in a frying pan until crisp, turning often.",5),
+ step("Blend until smooth","Add broccoli florets to the pot and simmer until tender. Remove from the heat, reserve some cooking liquid and blend with most of the cottage cheese. Thin with reserved liquid as needed. Top with remaining cheese, croutons and chives.",7)],safe),
+ make("CE-021","lunch","Sesame egg fried rice","Ginger, green beans & carrots","Ginger-scented rice tossed with colourful vegetables and soft pieces of scrambled egg.","East Asian-inspired",35,10,22,"Saucepan, wok or large frying pan",[["rice",225],["eggs",6],["beans",300],["carrots",210],["ginger",15],["soy",2],["sesame",2],["oil",1],["chives",0.25]],[
+ step("Cook the rice","Cook the rice according to the packet. Fluff with a fork and let the steam escape while preparing the vegetables.",15),
+ step("Prepare the vegetables","Dice the carrots and cut beans into short pieces. Boil together until tender, following the bean packet directions. Drain well. Finely grate the ginger.",10),
+ step("Scramble and toss","Heat the olive oil in a large pan. Scramble beaten eggs until fully set. Add ginger, vegetables and rice. Toss over high heat until steaming hot, then finish with soy sauce, sesame oil and chopped chives.",5)],safe)
+ );
  window.CE_TRIAL_WEEK=[
   ["CE-001","CE-002","CE-003"],
   ["CE-004","CE-007","CE-010"],
   ["CE-005","CE-008","CE-011"],
-  ["CE-004","CE-009","CE-012"],
-  ["CE-001","CE-007","CE-013"],
-  ["CE-006","CE-008","CE-014"],
-  ["CE-005","CE-009","CE-015"]
+  ["CE-016","CE-009","CE-012"],
+  ["CE-017","CE-019","CE-013"],
+  ["CE-006","CE-020","CE-014"],
+  ["CE-018","CE-021","CE-015"]
  ];
 }

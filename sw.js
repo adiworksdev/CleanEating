@@ -1,6 +1,6 @@
 "use strict";
-const CACHE="cleaneating-static-125834ae2e17-v1.2.1";
-const PRECACHE=["./","./index.html","./styles.css?v=0.3.1","./recipes.js?v=0.3.1","./products.js?v=0.3.1","./model.js?v=0.3.1","./views.js?v=0.3.1","./app.js?v=0.3.1","./manifest.webmanifest","./assets/week.jpg","./assets/extra.jpg","./assets/icon-192.png","./assets/icon-512.png"];
+const CACHE="cleaneating-static-14a5ad05f48e-v1.3.0";
+const PRECACHE=["./","./index.html","./styles.css?v=0.4.0","./recipes.js?v=0.4.0","./products.js?v=0.4.0","./model.js?v=0.4.0","./views.js?v=0.4.0","./app.js?v=0.4.0","./manifest.webmanifest","./assets/week.jpg","./assets/extra.jpg","./assets/jan0.jpg","./assets/jan1.jpg","./assets/icon-192.png","./assets/icon-512.png"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(PRECACHE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("cleaneating-static-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{

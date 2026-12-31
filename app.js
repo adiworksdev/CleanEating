@@ -7,7 +7,7 @@ function save(){if(!persist())notify("Local storage unavailable; export a backup
 function showModal(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
 function closeModal(){if(modal.open)modal.close()}
 function navTo(view){if(view==="cookbook"){ui.filter="accepted";ui.query=""}closeModal();ui.timer=null;if(view==="today"){ui.day=today();ui.week=weekStart(ui.day)}if(view==="week"){ui.week=weekStart(ui.day)}if(view==="shopping"){ui.shopScope="day";}ui.view=view;render(true)}
-function addTrial(day){if(!validDate(day))return;state.plans[day]=trialPlan(state.people,weeklyDays(weekStart(day)).indexOf(day));invalidateShopping(day);save();ui.day=day;ui.week=weekStart(day);render();notify("Trial menu added")}
+function addTrial(day){if(!validDate(day))return;state.plans[day]=trialPlan(state.people,weeklyDays(weekStart(day)).indexOf(day),weekStart(day));invalidateShopping(day);save();ui.day=day;ui.week=weekStart(day);render();notify("Trial menu added")}
 function setTimerRunning(){const step=activeRecipe()?.steps[ui.step];if(!step?.minutes)return;let remaining=ui.timer?timerSeconds():step.minutes*60;if(remaining<=0)remaining=step.minutes*60;ui.timer={remaining,deadline:Date.now()+remaining*1000,running:true};render()}
 function pauseTimer(){if(ui.timer){ui.timer.remaining=timerSeconds();ui.timer.running=false;render()}}
 function resetTimer(){ui.timer=null;render()}

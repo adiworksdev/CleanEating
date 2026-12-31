@@ -4,10 +4,12 @@ const SLOTS=["breakfast","lunch","dinner"];
 const STORE="cleaneating.prototype.v1";
 const GROUPS=["Produce","Fridge","Bakery","Pantry"];
 const TRIAL_WEEK=window.CE_TRIAL_WEEK||[["CE-001","CE-002","CE-003"]];
+const JAN_START="2027-01-04";
+const menuFor=start=>start===JAN_START?window.CE_JAN_WEEK:TRIAL_WEEK;
 const PRODUCT_CATALOG=window.CE_PRODUCTS||{};
 const STORES=["Albert Heijn","Jumbo","Lidl"];
 const STAPLES=new Set(["oil","paprika","cumin","cornflour","peanut","soy","sesame","mustard","seasoning","rice","oats"]);
-const BUY_ONCE=new Set([...STAPLES,"tuna","lentils","passata","spinach","beans","berries","carrots","potatoes","bread","salmon","whitefish"]);
+const BUY_ONCE=new Set([...STAPLES,"walnuts","cocoa","turmeric","cinnamon","tuna","lentils","passata","spinach","beans","berries","carrots","potatoes","bread","salmon","whitefish"]);
 const OMIT_SHOP=new Set(["water","herbs","chilli"]);
 const titleCase=s=>String(s).charAt(0).toUpperCase()+String(s).slice(1);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -20,9 +22,9 @@ const displayDate=(key,opts={weekday:"long",day:"numeric",month:"long"})=>new In
 const validDate=key=>typeof key==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&!isNaN(new Date(key+"T12:00:00"));
 const uid=()=>globalThis.crypto?.randomUUID?.()??("p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7));
 const defaultPeople=()=>[1,2,3].map(n=>({id:"p"+n,name:"Diner "+n,factor:1,notes:""}));
-const trialPlan=(people,index=0)=>Object.fromEntries(SLOTS.map((slot,i)=>[slot,{recipeId:TRIAL_WEEK[index%TRIAL_WEEK.length][i],diners:people.map(p=>p.id)}]));
-function trialWeekPlans(start,people){return Object.fromEntries(weeklyDays(start).map((day,i)=>[day,trialPlan(people,i)]))}
-const defaultState=()=>{const people=defaultPeople();return {version:3,people,plans:trialWeekPlans(weekStart(today()),people),reviews:{},checks:{},pantry:{},productChoices:{}}};
+const trialPlan=(people,index=0,start=weekStart(today()))=>Object.fromEntries(SLOTS.map((slot,i)=>[slot,{recipeId:menuFor(start)[index%7][i],diners:people.map(p=>p.id)}]));
+function trialWeekPlans(start,people){return Object.fromEntries(weeklyDays(start).map((day,i)=>[day,trialPlan(people,i,start)]))}
+const defaultState=()=>{const people=defaultPeople();return {version:4,people,plans:{...trialWeekPlans(weekStart(today()),people),...trialWeekPlans(JAN_START,people)},reviews:{},checks:{},pantry:{},productChoices:{}}};
 function cleanState(x){
  if(!x||typeof x!=="object"||!Array.isArray(x.people)||!x.plans||typeof x.plans!=="object")throw new Error("Not a CleanEating backup");
  const seen=new Set(),people=x.people.slice(0,8).filter(p=>p&&typeof p.id==="string"&&p.id.length<70&&!seen.has(p.id)&&(seen.add(p.id),true)).map(p=>({id:p.id,name:String(p.name||"Diner").trim().slice(0,48)||"Diner",factor:Math.max(.5,Math.min(2,Number(p.factor)||1)),notes:String(p.notes||"").slice(0,500)}));
@@ -51,7 +53,14 @@ function cleanState(x){
      }
    }
  }
- return {version:3,people,plans,reviews,checks,pantry,productChoices};
+ if(Number(x.version||1)<4){
+   for(const [day,plan] of Object.entries(trialWeekPlans(JAN_START,people))){
+     for(const slot of SLOTS)if(plans[day]?.[slot])plan[slot].diners=plans[day][slot].diners;
+     plans[day]=plan;
+   }
+   for(const key of Object.keys(checks))if(weeklyDays(JAN_START).some(day=>key.startsWith(day+"|"))||key.startsWith(JAN_START+"-"))delete checks[key];
+ }
+ return {version:4,people,plans,reviews,checks,pantry,productChoices};
 }
 function loadState(){try{const raw=localStorage.getItem(STORE);if(!raw)return defaultState();const old=JSON.parse(raw),saved=cleanState(old);if(Number(old.version||1)<2){const start=weekStart(today());for(const [day,candidate] of Object.entries(trialWeekPlans(start,saved.people))){const existing=saved.plans[day]||{};if(SLOTS.some(slot=>!existing[slot])){saved.plans[day]={...candidate,...existing};for(const key of Object.keys(saved.checks))if(key.startsWith(day+"|")||["week","trip1","trip2"].some(s=>key.startsWith(start+"-"+s+"|")))delete saved.checks[key];}}}return saved;}catch{return defaultState();}}
 let state=loadState();

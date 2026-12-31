@@ -24,7 +24,7 @@ const uid=()=>globalThis.crypto?.randomUUID?.()??("p"+Date.now().toString(36)+Ma
 const defaultPeople=()=>[1,2,3].map(n=>({id:"p"+n,name:"Diner "+n,factor:1,notes:""}));
 const trialPlan=(people,index=0,start=weekStart(today()))=>Object.fromEntries(SLOTS.map((slot,i)=>[slot,{recipeId:menuFor(start)[index%7][i],diners:people.map(p=>p.id)}]));
 function trialWeekPlans(start,people){return Object.fromEntries(weeklyDays(start).map((day,i)=>[day,trialPlan(people,i,start)]))}
-const defaultState=()=>{const people=defaultPeople();return {version:4,people,plans:{...trialWeekPlans(weekStart(today()),people),...trialWeekPlans(JAN_START,people)},reviews:{},checks:{},pantry:{},productChoices:{}}};
+const defaultState=()=>{const people=defaultPeople();return {version:5,people,plans:{...trialWeekPlans(weekStart(today()),people),...trialWeekPlans(JAN_START,people)},reviews:{},checks:{},pantry:{},productChoices:{}}};
 function cleanState(x){
  if(!x||typeof x!=="object"||!Array.isArray(x.people)||!x.plans||typeof x.plans!=="object")throw new Error("Not a CleanEating backup");
  const seen=new Set(),people=x.people.slice(0,8).filter(p=>p&&typeof p.id==="string"&&p.id.length<70&&!seen.has(p.id)&&(seen.add(p.id),true)).map(p=>({id:p.id,name:String(p.name||"Diner").trim().slice(0,48)||"Diner",factor:Math.max(.5,Math.min(2,Number(p.factor)||1)),notes:String(p.notes||"").slice(0,500)}));
@@ -60,7 +60,15 @@ function cleanState(x){
    }
    for(const key of Object.keys(checks))if(weeklyDays(JAN_START).some(day=>key.startsWith(day+"|"))||key.startsWith(JAN_START+"-"))delete checks[key];
  }
- return {version:4,people,plans,reviews,checks,pantry,productChoices};
+ if(Number(x.version)===4){
+   // Keep saved swaps, diners and unrelated shopping checks.
+   const changed=new Set("oats yoghurt walnuts bread rice courgette carrots lentils feta mushrooms oil orange tofu potatoes romaine eggs cottage-cheese salmon aubergine parmesan".split(" "));
+   for(const key of Object.keys(checks)){
+     const [scope,id]=key.split("|");
+     if(changed.has(id)&&(weeklyDays(JAN_START).includes(scope)||scope.startsWith(JAN_START+"-")))delete checks[key];
+   }
+ }
+ return {version:5,people,plans,reviews,checks,pantry,productChoices};
 }
 function loadState(){try{const raw=localStorage.getItem(STORE);if(!raw)return defaultState();const old=JSON.parse(raw),saved=cleanState(old);if(Number(old.version||1)<2){const start=weekStart(today());for(const [day,candidate] of Object.entries(trialWeekPlans(start,saved.people))){const existing=saved.plans[day]||{};if(SLOTS.some(slot=>!existing[slot])){saved.plans[day]={...candidate,...existing};for(const key of Object.keys(saved.checks))if(key.startsWith(day+"|")||["week","trip1","trip2"].some(s=>key.startsWith(start+"-"+s+"|")))delete saved.checks[key];}}}return saved;}catch{return defaultState();}}
 let state=loadState();

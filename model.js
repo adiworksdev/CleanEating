@@ -35,7 +35,7 @@ function cleanState(x){
    plans[key]=safe;
  }
  const reviews={};
- for(const r of RECIPES){const v=x.reviews?.[r.id];if(v&&typeof v==="object")reviews[r.id]={rating:Math.max(0,Math.min(5,Math.round(Number(v.rating)||0))),notes:String(v.notes||"").slice(0,1000),accepted:!!v.accepted,date:validDate(v.date)?v.date:today()};}
+ for(const r of RECIPES){const v=x.reviews?.[r.id];if(v&&typeof v==="object")reviews[r.id]={rating:Math.max(0,Math.min(5,Math.round(Number(v.rating)||0))),notes:String(v.notes||"").slice(0,1000),accepted:!!v.accepted,rejected:!v.accepted&&v.rejected===true,date:validDate(v.date)?v.date:today()};}
  const checks={};for(const [k,v] of Object.entries(x.checks||{}).slice(0,2000)){if(typeof k==="string"&&k.length<160&&v===true)checks[k]=true;}
  const pantry={};for(const id of STAPLES)if(x.pantry?.[id]===true)pantry[id]=true;
  const productChoices={};for(const [id,url] of Object.entries(x.productChoices||{})){if(PRODUCT_CATALOG[id]?.some(p=>p.url===url))productChoices[id]=url;}
@@ -60,7 +60,10 @@ function qty(amount,unit){
  if(unit==="pc"||unit==="bunch")return String(n)+(unit==="bunch"?(n===1?" bunch":" bunches"):"");
  return n+" "+unit;
 }
-function recipeStatus(id){return state.reviews[id]?.accepted?"Accepted":state.reviews[id]?"Tried":"Candidate"}
+function recipeStatus(id){return state.reviews[id]?.accepted?"Accepted":state.reviews[id]?.rejected?"Rejected":"Candidate"}
+function recipeDecisions(){
+ return Object.fromEntries(RECIPES.map(({id})=>[id,recipeStatus(id).toLowerCase()]));
+}
 function acceptedCount(){return RECIPES.filter(r=>state.reviews[r.id]?.accepted).length}
 function shoppingItems(days){const map=new Map();
  for(const day of days){for(const slot of SLOTS){const m=mealAt(day,slot);if(!m)continue;const r=getRecipe(m.recipeId);if(!r)continue;for(const it of scaledIngredients(r,peopleFor(m))){
@@ -83,7 +86,7 @@ function productOptions(item,store="all"){return (PRODUCT_CATALOG[item.id]||[]).
 function packCount(item,p){return Math.ceil(Math.max(0,item.amount)/p.size-1e-9);}
 function selectedProduct(item,store="all"){const options=productOptions(item,store);if(!options.length)return null;return options.find(p=>state.productChoices[item.id]===p.url)||options.slice().sort((a,b)=>(packCount(item,a)*a.size-item.amount)-(packCount(item,b)*b.size-item.amount)||packCount(item,a)-packCount(item,b))[0];}
 const plannedCount=start=>weeklyDays(start).reduce((n,d)=>n+SLOTS.filter(s=>mealAt(d,s)).length,0);
-let ui={view:"today",day:today(),week:weekStart(today()),recipeId:null,context:null,returnView:"today",previewCount:3,step:0,filter:"all",query:"",shopScope:"day",shopMode:"ingredients",shopStore:"all",hideChecked:false,reviewRating:0,timer:null};
+let ui={view:"today",day:today(),week:weekStart(today()),recipeId:null,context:null,returnView:"today",previewCount:3,step:0,filter:"accepted",query:"",shopScope:"day",shopMode:"ingredients",shopStore:"all",hideChecked:false,reviewRating:0,timer:null};
 function activeRecipe(){return getRecipe(ui.recipeId)}
 function activePeople(){return ui.context?peopleFor(mealAt(ui.context.day,ui.context.slot)):null}
 function activeCount(){return ui.context?activePeople().length:ui.previewCount}

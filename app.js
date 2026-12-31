@@ -21,6 +21,7 @@ function removePerson(id){if(state.people.length<=1)return;if(!confirm("Remove t
 document.addEventListener("click",e=>{
  const b=e.target.closest("button[data-action]");if(!b)return;e.preventDefault();const d=b.dataset;
  switch(d.action){
+ case "nutrition-person":ui.nutritionPerson=d.id;render();break;
  case "nav":navTo(d.view);break;
  case "open-recipe":if(getRecipe(d.id)){const context=d.day&&d.slot&&mealAt(d.day,d.slot)?{day:d.day,slot:d.slot}:null;chooseRecipe(d.id,context);render(true)}break;
  case "back-recipe":ui.timer=null;ui.view=ui.returnView;render(true);break;
